@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U-District Sidewalks - QA/QC Map</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Google Fonts - Distinctive typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0f1419;
+            --bg-secondary: #1a2027;
+            --bg-tertiary: #242d38;
+            --text-primary: #e7edf4;
+            --text-secondary: #8b98a5;
+            --accent-primary: #1d9bf0;
+            --accent-secondary: #7856ff;
+            --accent-success: #00ba7c;
+            --accent-warning: #ffad1f;
+            --border-color: #2f3b47;
+            --sidebar-width: 320px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 64px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            background: var(--accent-success);
+            color: var(--bg-primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(29, 155, 240, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            margin-top: 64px;
+            height: calc(100vh - 64px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+
+        .sidebar-section h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Legend */
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        .legend-color.polygon {
+            height: 16px;
+            width: 16px;
+            border-radius: 3px;
+            opacity: 0.7;
+        }
+
+        .legend-text {
+            font-size: 0.875rem;
+        }
+
+        .legend-count {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* Layer Controls */
+        .layer-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .layer-toggle:hover {
+            border-color: var(--accent-primary);
+        }
+
+        .layer-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-primary);
+        }
+
+        /* Map Container */
+        .map-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+        }
+
+        /* Custom Leaflet styling */
+        .leaflet-container {
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .leaflet-popup-tip {
+            background: var(--bg-secondary);
+        }
+
+        .leaflet-popup-content {
+            margin: 12px 16px;
+        }
+
+        .popup-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 8px;
+            color: var(--accent-primary);
+        }
+
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .popup-row:last-child {
+            border-bottom: none;
+        }
+
+        .popup-key {
+            color: var(--text-secondary);
+        }
+
+        .popup-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-primary);
+        }
+
+        /* Loading State */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 20, 25, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 16px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* Print Styles */
+        @media print {
+            .header, .sidebar, .btn, .loading-overlay {
+                display: none !important;
+            }
+
+            .main-container {
+                margin-top: 0;
+                height: 100vh;
+            }
+
+            .map-wrapper {
+                width: 100%;
+                height: 100%;
+            }
+
+            #map {
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            body {
+                background: white;
+            }
+
+            @page {
+                size: landscape;
+                margin: 0.5in;
+            }
+        }
+
+        /* Zoom info */
+        .zoom-info {
+            position: absolute;
+            bottom: 30px;
+            right: 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            z-index: 400;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-title">
+            <h1>U-District Sidewalks</h1>
+            <span class="header-badge">QA/QC Report</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="resetView()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                Reset View
+            </button>
+            <button class="btn btn-primary" onclick="exportPDF()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14,2 14,8 20,8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <line x1="9" y1="15" x2="12" y2="12"/>
+                    <line x1="15" y1="15" x2="12" y2="12"/>
+                </svg>
+                Export PDF
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3>Dataset Statistics</h3>
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-features">-</div>
+                        <div class="stat-label">Total Features</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="linestring-count">-</div>
+                        <div class="stat-label">Sidewalk Segments</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="polygon-count">-</div>
+                        <div class="stat-label">Pedestrian Areas</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="named-count">-</div>
+                        <div class="stat-label">Named Features</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Legend</h3>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2d5a7b;"></div>
+                    <span class="legend-text">Sidewalks</span>
+                    <span class="legend-count" id="legend-lines">-</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #20b2aa;"></div>
+                    <span class="legend-text">Footways</span>
+                    <span class="legend-count" id="legend-footways">-</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #9055ff;"></div>
+                    <span class="legend-text">Crossings</span>
+                    <span class="legend-count" id="legend-crossings">-</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color polygon" style="background: #7b68ee;"></div>
+                    <span class="legend-text">Pedestrian Areas</span>
+                    <span class="legend-count" id="legend-polygons">-</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Layer Controls</h3>
+                <label class="layer-toggle">
+                    <input type="checkbox" id="toggle-sidewalks" checked>
+                    <span>Sidewalks</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="checkbox" id="toggle-footways" checked>
+                    <span>Footways</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="checkbox" id="toggle-crossings" checked>
+                    <span>Crossings</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="checkbox" id="toggle-polygons" checked>
+                    <span>Pedestrian Areas</span>
+                </label>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Base Map</h3>
+                <label class="layer-toggle">
+                    <input type="radio" name="basemap" value="osm" checked>
+                    <span>OpenStreetMap</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="radio" name="basemap" value="carto-light">
+                    <span>Carto Light</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="radio" name="basemap" value="carto-dark">
+                    <span>Carto Dark</span>
+                </label>
+            </div>
+        </aside>
+
+        <div class="map-wrapper">
+            <div id="map"></div>
+            <div class="loading-overlay" id="loading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Loading GeoJSON data...</div>
+            </div>
+            <div class="zoom-info">Zoom: <span id="zoom-level">-</span></div>
+        </div>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Initialize map centered on U-District Seattle
+        const map = L.map('map', {
+            preferCanvas: true // Better performance for many features
+        }).setView([47.6615, -122.3125], 15);
+
+        // Tile layers
+        const tileLayers = {
+            'osm': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }),
+            'carto-light': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors, © CARTO'
+            }),
+            'carto-dark': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors, © CARTO'
+            })
+        };
+
+        // Add default tile layer
+        tileLayers['osm'].addTo(map);
+        let currentTileLayer = tileLayers['osm'];
+
+        // Layer groups
+        let sidewalksLayer, footwaysLayer, crossingsLayer, polygonsLayer;
+        let geojsonData = null;
+
+        // Style functions - Cool color scheme with purples and teals
+        function getLineStyle(feature) {
+            const props = feature.properties;
+            const footway = props.footway || '';
+            const highway = props.highway || '';
+            
+            if (footway === 'crossing' || highway === 'crossing') {
+                return {
+                    color: '#9055ff',  // Purple for crossings
+                    weight: 4,
+                    opacity: 0.85,
+                    dashArray: '8, 6'
+                };
+            } else if (highway === 'footway' || footway) {
+                return {
+                    color: '#20b2aa',  // Light sea green/teal for footways
+                    weight: 3,
+                    opacity: 0.85
+                };
+            } else {
+                return {
+                    color: '#2d5a7b',  // Dark slate blue for sidewalks
+                    weight: 3,
+                    opacity: 0.9
+                };
+            }
+        }
+
+        function getPolygonStyle(feature) {
+            return {
+                color: '#7b68ee',  // Medium slate blue for polygons
+                weight: 3,
+                opacity: 0.85,
+                fillColor: '#7b68ee',
+                fillOpacity: 0.3
+            };
+        }
+
+        // Popup content generator
+        function createPopupContent(feature) {
+            const props = feature.properties;
+            let html = '<div class="popup-content">';
+            
+            if (props.name) {
+                html += `<div class="popup-title">${props.name}</div>`;
+            } else {
+                html += `<div class="popup-title">${props['@id'] || 'Feature'}</div>`;
+            }
+            
+            const displayProps = ['highway', 'footway', 'surface', 'lit', 'crossing', 'tactile_paving', 'width'];
+            
+            for (const key of displayProps) {
+                if (props[key]) {
+                    html += `<div class="popup-row">
+                        <span class="popup-key">${key}</span>
+                        <span class="popup-value">${props[key]}</span>
+                    </div>`;
+                }
+            }
+            
+            html += '</div>';
+            return html;
+        }
+
+        // Load GeoJSON
+        async function loadGeoJSON() {
+            try {
+                const response = await fetch('udistrict_sidewalks_bbox.geojson');
+                geojsonData = await response.json();
+                
+                // Categorize features
+                const sidewalks = [];
+                const footways = [];
+                const crossings = [];
+                const polygons = [];
+                let namedCount = 0;
+                
+                geojsonData.features.forEach(feature => {
+                    const props = feature.properties;
+                    const geomType = feature.geometry.type;
+                    
+                    if (props.name) namedCount++;
+                    
+                    if (geomType === 'Polygon' || geomType === 'MultiPolygon') {
+                        polygons.push(feature);
+                    } else if (geomType === 'LineString' || geomType === 'MultiLineString') {
+                        const footway = props.footway || '';
+                        const highway = props.highway || '';
+                        
+                        if (footway === 'crossing' || highway === 'crossing') {
+                            crossings.push(feature);
+                        } else if (highway === 'footway' || footway) {
+                            footways.push(feature);
+                        } else {
+                            sidewalks.push(feature);
+                        }
+                    }
+                });
+                
+                // Create layer groups
+                sidewalksLayer = L.geoJSON({ type: 'FeatureCollection', features: sidewalks }, {
+                    style: getLineStyle,
+                    onEachFeature: (feature, layer) => {
+                        layer.bindPopup(createPopupContent(feature));
+                    }
+                }).addTo(map);
+                
+                footwaysLayer = L.geoJSON({ type: 'FeatureCollection', features: footways }, {
+                    style: getLineStyle,
+                    onEachFeature: (feature, layer) => {
+                        layer.bindPopup(createPopupContent(feature));
+                    }
+                }).addTo(map);
+                
+                crossingsLayer = L.geoJSON({ type: 'FeatureCollection', features: crossings }, {
+                    style: getLineStyle,
+                    onEachFeature: (feature, layer) => {
+                        layer.bindPopup(createPopupContent(feature));
+                    }
+                }).addTo(map);
+                
+                polygonsLayer = L.geoJSON({ type: 'FeatureCollection', features: polygons }, {
+                    style: getPolygonStyle,
+                    onEachFeature: (feature, layer) => {
+                        layer.bindPopup(createPopupContent(feature));
+                    }
+                }).addTo(map);
+                
+                // Fit bounds to data
+                const allLayers = L.featureGroup([sidewalksLayer, footwaysLayer, crossingsLayer, polygonsLayer]);
+                map.fitBounds(allLayers.getBounds(), { padding: [20, 20] });
+                
+                // Update statistics
+                document.getElementById('total-features').textContent = geojsonData.features.length.toLocaleString();
+                document.getElementById('linestring-count').textContent = sidewalks.length.toLocaleString();
+                document.getElementById('polygon-count').textContent = polygons.length.toLocaleString();
+                document.getElementById('named-count').textContent = namedCount.toLocaleString();
+                
+                document.getElementById('legend-lines').textContent = sidewalks.length.toLocaleString();
+                document.getElementById('legend-footways').textContent = footways.length.toLocaleString();
+                document.getElementById('legend-crossings').textContent = crossings.length.toLocaleString();
+                document.getElementById('legend-polygons').textContent = polygons.length.toLocaleString();
+                
+                // Hide loading overlay
+                document.getElementById('loading').style.display = 'none';
+                
+            } catch (error) {
+                console.error('Error loading GeoJSON:', error);
+                document.querySelector('.loading-text').textContent = 'Error loading data: ' + error.message;
+            }
+        }
+
+        // Update zoom level display
+        map.on('zoomend', () => {
+            document.getElementById('zoom-level').textContent = map.getZoom();
+        });
+
+        // Initialize zoom display
+        document.getElementById('zoom-level').textContent = map.getZoom();
+
+        // Layer toggle handlers
+        document.getElementById('toggle-sidewalks').addEventListener('change', (e) => {
+            e.target.checked ? map.addLayer(sidewalksLayer) : map.removeLayer(sidewalksLayer);
+        });
+
+        document.getElementById('toggle-footways').addEventListener('change', (e) => {
+            e.target.checked ? map.addLayer(footwaysLayer) : map.removeLayer(footwaysLayer);
+        });
+
+        document.getElementById('toggle-crossings').addEventListener('change', (e) => {
+            e.target.checked ? map.addLayer(crossingsLayer) : map.removeLayer(crossingsLayer);
+        });
+
+        document.getElementById('toggle-polygons').addEventListener('change', (e) => {
+            e.target.checked ? map.addLayer(polygonsLayer) : map.removeLayer(polygonsLayer);
+        });
+
+        // Basemap toggle handlers
+        document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                map.removeLayer(currentTileLayer);
+                currentTileLayer = tileLayers[e.target.value];
+                currentTileLayer.addTo(map);
+            });
+        });
+
+        // Reset view function
+        function resetView() {
+            if (geojsonData) {
+                const allLayers = L.featureGroup([sidewalksLayer, footwaysLayer, crossingsLayer, polygonsLayer]);
+                map.fitBounds(allLayers.getBounds(), { padding: [20, 20] });
+            }
+        }
+
+        // Export to PDF (using browser print)
+        function exportPDF() {
+            // For a simple approach, use browser print
+            // For production, consider html2canvas + jsPDF
+            window.print();
+        }
+
+        // Load data on page load
+        loadGeoJSON();
+    </script>
+</body>
+</html>
